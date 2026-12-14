@@ -1,4 +1,19 @@
-# Fieldnote — Information Website (Website 08)
+# Fieldnote — Information Website 
+
+> **Live demo:** https://refat-dev.github.io/fieldnote-knowledge-hub/  
+> **Repository:** https://github.com/refat-dev/fieldnote-knowledge-hub
+
+## GitHub Pages deployment
+
+The live demo is a static build published from the `gh-pages` branch:
+
+```bash
+npm install
+npm run build:pages   # static build for https://refat-dev.github.io/fieldnote-knowledge-hub/
+```
+
+`build:pages` builds the site under the `/fieldnote-knowledge-hub/` base path and runs `scripts/gh-pages.mjs`, which prefixes the base path and adds `scripts/gh-shim.js`.
+
 
 A content-first knowledge hub of practical guides to sustainable living. It is built for fast, comfortable reading and clear information architecture.
 

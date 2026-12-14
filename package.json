@@ -3,8 +3,13 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Fieldnote — information website (sustainable-living knowledge hub). Astro + Markdown content collections + Fuse.js search.",
-  "scripts": { "dev": "astro dev", "build": "astro build", "preview": "astro preview" },
+  "description": "Fieldnote \u2014 information website (sustainable-living knowledge hub). Astro + Markdown content collections + Fuse.js search.",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "build:pages": "node scripts/pages-build.mjs --base /fieldnote-knowledge-hub --out dist --cmd \"astro build\""
+  },
   "dependencies": {
     "@astrojs/sitemap": "3.2.1",
     "@fontsource/inter": "^5.0.0",
