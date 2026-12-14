@@ -8,6 +8,8 @@ const all = (await getCollection("guides")).sort((a, b) => +b.data.date - +a.dat
 const featured = all.filter((g) => g.data.featured).slice(0, 3);
 const latest = all.filter((g) => !g.data.featured).slice(0, 6);
 const counts = Object.fromEntries(Object.keys(topics).map((k) => [k, all.filter((g) => g.data.topic === k).length]));
+import Photo from "../components/Photo.astro";
+import { heroPhoto, topicPhotos } from "../lib/images";
 ---
 <Base>
   <section class="hero">
@@ -20,6 +22,7 @@ const counts = Object.fromEntries(Object.keys(topics).map((k) => [k, all.filter(
       <button>Search</button>
     </form>
     <p class="hint" data-reveal>Tip: press <kbd>⌘K</kbd> or <kbd>/</kbd> anywhere to search instantly.</p>
+    <div class="hero-photo" data-reveal><Photo img={heroPhoto} w={1400} ratio={0.38} priority sizes="(max-width: 1200px) 100vw, 1150px" /></div>
   </section>
 
   <section class="sec">
@@ -31,7 +34,7 @@ const counts = Object.fromEntries(Object.keys(topics).map((k) => [k, all.filter(
     <div class="sec-head"><h2>Browse by topic</h2><a href="/topics">All topics →</a></div>
     <div class="topic-grid" data-reveal="stagger">
       {Object.entries(topics).map(([k, t]) => (
-        <a href={`/topics/${k}`} class="topic" style={`--c:${t.color}`}><span class="dot"></span><h3>{t.name}</h3><p>{t.blurb}</p><span class="count">{counts[k]} guides →</span></a>))}
+        <a href={`/topics/${k}`} class="topic has-photo" style={`--c:${t.color}`}><span class="topic-photo"><Photo img={topicPhotos[k]} w={400} ratio={0.6} sizes="(max-width: 1000px) 50vw, 20vw" /></span><span class="dot"></span><h3>{t.name}</h3><p>{t.blurb}</p><span class="count">{counts[k]} guides →</span></a>))}
     </div>
   </section>
 

@@ -16,6 +16,8 @@ const { Content, headings } = await g.render();
 const t = topics[g.data.topic];
 const related = all.filter((x) => x.slug !== g.slug && x.data.topic === g.data.topic).concat(all.filter((x) => x.data.topic !== g.data.topic)).slice(0, 3);
 const jsonLd = { "@context": "https://schema.org", "@type": "Article", headline: g.data.title, description: g.data.description, datePublished: g.data.date.toISOString(), publisher: { "@type": "Organization", name: "Fieldnote" } };
+import Photo from "../../components/Photo.astro";
+import { guidePhotos } from "../../lib/images";
 ---
 <Base title={g.data.title} description={g.data.description} jsonLd={jsonLd}>
   <div id="progress" aria-hidden="true"></div>
@@ -26,6 +28,7 @@ const jsonLd = { "@context": "https://schema.org", "@type": "Article", headline:
       <p class="lead">{g.data.description}</p>
       <p class="a-meta"><span class="tag">{t.name}</span> {g.data.level} · {g.data.readMins} min read · Updated {fmt(g.data.date)}</p>
     </header>
+    <div class="a-photo"><Photo img={guidePhotos[g.slug]} w={1400} ratio={0.42} priority sizes="(max-width: 1200px) 100vw, 1150px" /></div>
     <div class="a-grid">
       <aside class="toc" aria-label="On this page"><p>On this page</p><ol>{headings.filter((h) => h.depth === 2).map((h) => <li><a href={`#${h.slug}`} data-toc={h.slug}>{h.text}</a></li>)}</ol>
         <button class="share" data-copy>Copy link</button></aside>

@@ -2,9 +2,11 @@
 import { topics, fmt } from "../lib/topics";
 const { g, big = false } = Astro.props;
 const t = topics[g.data.topic as keyof typeof topics];
+import Photo from "./Photo.astro";
+import { guidePhotos } from "../lib/images";
 ---
 <a href={`/guides/${g.slug}`} class:list={["card", big && "card-big"]} style={`--c:${t.color}`}>
-  <div class="card-art" aria-hidden="true"><span></span><span></span></div>
+  <div class="card-art"><Photo img={guidePhotos[g.slug]} w={big ? 900 : 600} ratio={big ? 0.5 : 0.4} sizes={big ? "(max-width: 760px) 100vw, 60vw" : "(max-width: 760px) 100vw, 33vw"} /></div>
   <div class="card-body">
     <p class="meta"><span class="tag">{t.name}</span> {g.data.level} · {g.data.readMins} min</p>
     <h3>{g.data.title}</h3>
