@@ -1,0 +1,42 @@
+---
+/** Home: search hero → featured guides → topic grid → latest guides → newsletter-free "how we work" note. */
+import Base from "../layouts/Base.astro";
+import GuideCard from "../components/GuideCard.astro";
+import { getCollection } from "astro:content";
+import { topics } from "../lib/topics";
+const all = (await getCollection("guides")).sort((a, b) => +b.data.date - +a.data.date);
+const featured = all.filter((g) => g.data.featured).slice(0, 3);
+const latest = all.filter((g) => !g.data.featured).slice(0, 6);
+const counts = Object.fromEntries(Object.keys(topics).map((k) => [k, all.filter((g) => g.data.topic === k).length]));
+---
+<Base>
+  <section class="hero">
+    <p class="eyebrow" data-reveal>A field guide to living lighter</p>
+    <h1 data-reveal>Practical answers for a <em>greener</em> everyday life.</h1>
+    <p class="lead" data-reveal>{all.length} expert-reviewed guides on energy, food, home, travel and money — no jargon, no ads.</p>
+    <form action="/search" class="hero-search" role="search" data-reveal>
+      <label for="hq" class="sr">Search all guides</label>
+      <input id="hq" name="q" type="search" placeholder="What do you want to learn? e.g. heat pumps" />
+      <button>Search</button>
+    </form>
+    <p class="hint" data-reveal>Tip: press <kbd>⌘K</kbd> or <kbd>/</kbd> anywhere to search instantly.</p>
+  </section>
+
+  <section class="sec">
+    <div class="sec-head"><h2>Featured guides</h2><a href="/guides">All guides →</a></div>
+    <div class="grid feat" data-reveal="stagger">{featured.map((g, i) => <GuideCard g={g} big={i === 0} />)}</div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-head"><h2>Browse by topic</h2><a href="/topics">All topics →</a></div>
+    <div class="topic-grid" data-reveal="stagger">
+      {Object.entries(topics).map(([k, t]) => (
+        <a href={`/topics/${k}`} class="topic" style={`--c:${t.color}`}><span class="dot"></span><h3>{t.name}</h3><p>{t.blurb}</p><span class="count">{counts[k]} guides →</span></a>))}
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-head"><h2>Latest</h2></div>
+    <div class="grid" data-reveal="stagger">{latest.map((g) => <GuideCard g={g} />)}</div>
+  </section>
+</Base>

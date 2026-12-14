@@ -1,0 +1,37 @@
+---
+/** Full search results page (/search?q=…) with topic facet, powered by the same Fuse index. */
+import Base from "../layouts/Base.astro";
+import { topics } from "../lib/topics";
+---
+<Base title="Search" description="Search every Fieldnote guide.">
+  <section class="page-head"><h1>Search</h1>
+    <form class="hero-search" role="search" id="sf"><label for="sq" class="sr">Search</label><input id="sq" name="q" type="search" placeholder="Search guides…" autocomplete="off" /><button>Search</button></form>
+    <div class="facet" role="group" aria-label="Filter results by topic"><button data-t="" class="on">All</button>{Object.values(topics).map((t) => <button data-t={t.name}>{t.name}</button>)}</div>
+  </section>
+  <section class="sec pt0"><p id="s-info" class="muted" aria-live="polite"></p><ol id="s-res" class="results"></ol></section>
+  <script>
+    import Fuse from "fuse.js";
+    document.addEventListener("astro:page-load", async () => {
+      const form = document.getElementById("sf") as HTMLFormElement | null; if (!form) return;
+      const input = form.querySelector("input")!, out = document.getElementById("s-res")!, info = document.getElementById("s-info")!;
+      const data = await (await fetch("/search-index.json")).json();
+      const fuse = new Fuse<any>(data, { keys: [{ name: "title", weight: 3 }, { name: "description", weight: 2 }, "topic", "body"], threshold: 0.35, ignoreLocation: true, includeMatches: true });
+      let topic = "";
+      const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+      const run = () => {
+        const q = input.value.trim();
+        history.replaceState(null, "", q ? `?q=${encodeURIComponent(q)}` : location.pathname);
+        let res = q ? fuse.search(q).map((r) => r.item) : data;
+        if (topic) res = res.filter((r: any) => r.topic === topic);
+        info.textContent = q ? `${res.length} result${res.length === 1 ? "" : "s"} for “${q}”` : `Showing all ${res.length} guides`;
+        const mark = (s: string) => (q ? esc(s).replace(new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").split(/\s+/).join("|")})`, "gi"), "<mark>$1</mark>") : esc(s));
+        out.innerHTML = res.length ? res.map((r: any) => `<li><a href="/guides/${r.slug}"><span class="tag">${r.topic}</span><h2>${mark(r.title)}</h2><p>${mark(r.description)}</p></a></li>`).join("") : `<li class="empty">Nothing found. Try a broader word like “energy” or “food”.</li>`;
+      };
+      input.value = new URLSearchParams(location.search).get("q") ?? "";
+      form.addEventListener("submit", (e) => { e.preventDefault(); run(); });
+      input.addEventListener("input", run);
+      document.querySelectorAll<HTMLButtonElement>(".facet button").forEach((b) => b.addEventListener("click", () => { topic = b.dataset.t!; document.querySelectorAll(".facet button").forEach((x) => x.classList.toggle("on", x === b)); run(); }));
+      run();
+    });
+  </script>
+</Base>

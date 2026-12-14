@@ -1,0 +1,15 @@
+---
+import Base from "../../layouts/Base.astro";
+import GuideCard from "../../components/GuideCard.astro";
+import { getCollection } from "astro:content";
+import { topics, type TopicKey } from "../../lib/topics";
+export const getStaticPaths = () => Object.keys(topics).map((topic) => ({ params: { topic } }));
+const key = Astro.params.topic as TopicKey;
+const t = topics[key];
+const guides = (await getCollection("guides", (g) => g.data.topic === key)).sort((a, b) => +b.data.date - +a.data.date);
+---
+<Base title={t.name} description={t.blurb}>
+  <section class="page-head topic-head" style={`--c:${t.color}`}><nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/topics">Topics</a> / <span aria-current="page">{t.name}</span></nav><h1>{t.name}</h1><p class="lead">{t.blurb}</p></section>
+  <section class="sec pt0"><div class="grid" data-reveal="stagger">{guides.map((g) => <GuideCard g={g} />)}</div>
+    <p class="muted center mt">Looking for something else? <button class="linkish" data-open-search>Search all guides</button></p></section>
+</Base>

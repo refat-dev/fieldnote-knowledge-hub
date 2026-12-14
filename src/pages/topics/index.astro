@@ -1,0 +1,14 @@
+---
+import Base from "../../layouts/Base.astro";
+import { getCollection } from "astro:content";
+import { topics } from "../../lib/topics";
+const all = await getCollection("guides");
+---
+<Base title="Topics" description="Browse Fieldnote guides by topic: energy, food, home, travel and money.">
+  <section class="page-head"><p class="eyebrow">Information architecture</p><h1>Topics</h1><p class="lead">Five areas where small changes add up to a big difference.</p></section>
+  <section class="sec pt0"><div class="topic-grid lg" data-reveal="stagger">
+    {Object.entries(topics).map(([k, t]) => { const gs = all.filter((g) => g.data.topic === k); return (
+      <div class="topic" style={`--c:${t.color}`}><span class="dot"></span><h2><a href={`/topics/${k}`}>{t.name}</a></h2><p>{t.blurb}</p>
+        <ul>{gs.map((g) => <li><a href={`/guides/${g.slug}`}>{g.data.title}</a></li>)}</ul></div>); })}
+  </div></section>
+</Base>

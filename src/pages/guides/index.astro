@@ -1,0 +1,39 @@
+---
+/** All guides with client-side filters (topic + level) and sort — works without JS (shows everything). */
+import Base from "../../layouts/Base.astro";
+import GuideCard from "../../components/GuideCard.astro";
+import { getCollection } from "astro:content";
+import { topics } from "../../lib/topics";
+const all = (await getCollection("guides")).sort((a, b) => +b.data.date - +a.data.date);
+---
+<Base title="All guides" description="Browse every Fieldnote guide by topic and difficulty.">
+  <section class="page-head"><p class="eyebrow">Library</p><h1>All guides</h1><p class="lead">{all.length} guides, filterable by topic and level.</p></section>
+  <section class="sec pt0">
+    <div class="filters" role="group" aria-label="Filters">
+      <label>Topic <select id="f-topic"><option value="">All topics</option>{Object.entries(topics).map(([k, t]) => <option value={k}>{t.name}</option>)}</select></label>
+      <label>Level <select id="f-level"><option value="">Any level</option><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></label>
+      <label>Sort <select id="f-sort"><option value="new">Newest</option><option value="short">Shortest read</option><option value="az">A–Z</option></select></label>
+      <span id="f-count" class="muted" aria-live="polite"></span>
+    </div>
+    <div class="grid" id="g-list">{all.map((g) => <div class="g-item" data-topic={g.data.topic} data-level={g.data.level} data-date={+g.data.date} data-mins={g.data.readMins} data-title={g.data.title}><GuideCard g={g} /></div>)}</div>
+    <p id="g-empty" class="empty" hidden>No guides match these filters.</p>
+  </section>
+  <script>
+    document.addEventListener("astro:page-load", () => {
+      const list = document.getElementById("g-list"); if (!list) return;
+      const [t, l, s] = ["f-topic", "f-level", "f-sort"].map((id) => document.getElementById(id) as HTMLSelectElement);
+      const q = new URLSearchParams(location.search); t.value = q.get("topic") ?? ""; l.value = q.get("level") ?? "";
+      const apply = () => {
+        const items = [...list.querySelectorAll<HTMLElement>(".g-item")];
+        let n = 0;
+        items.forEach((el) => { const show = (!t.value || el.dataset.topic === t.value) && (!l.value || el.dataset.level === l.value); el.hidden = !show; if (show) n++; });
+        items.sort((a, b) => s.value === "short" ? +a.dataset.mins! - +b.dataset.mins! : s.value === "az" ? a.dataset.title!.localeCompare(b.dataset.title!) : +b.dataset.date! - +a.dataset.date!).forEach((el) => list.appendChild(el));
+        document.getElementById("f-count")!.textContent = `${n} guide${n === 1 ? "" : "s"}`;
+        document.getElementById("g-empty")!.hidden = n > 0;
+        const p = new URLSearchParams(); if (t.value) p.set("topic", t.value); if (l.value) p.set("level", l.value);
+        history.replaceState(null, "", p.toString() ? `?${p}` : location.pathname);
+      };
+      [t, l, s].forEach((x) => x.addEventListener("change", apply)); apply();
+    });
+  </script>
+</Base>

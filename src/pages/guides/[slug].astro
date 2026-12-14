@@ -1,0 +1,53 @@
+---
+/**
+ * Guide page: breadcrumb, meta, reading progress, sticky table of contents
+ * with scroll-spy, Article JSON-LD, related guides and prev/next navigation.
+ */
+import Base from "../../layouts/Base.astro";
+import GuideCard from "../../components/GuideCard.astro";
+import { getCollection } from "astro:content";
+import { topics, fmt } from "../../lib/topics";
+export async function getStaticPaths() {
+  const all = (await getCollection("guides")).sort((a, b) => +b.data.date - +a.data.date);
+  return all.map((g, i) => ({ params: { slug: g.slug }, props: { g, prev: all[i + 1], next: all[i - 1], all } }));
+}
+const { g, prev, next, all } = Astro.props;
+const { Content, headings } = await g.render();
+const t = topics[g.data.topic];
+const related = all.filter((x) => x.slug !== g.slug && x.data.topic === g.data.topic).concat(all.filter((x) => x.data.topic !== g.data.topic)).slice(0, 3);
+const jsonLd = { "@context": "https://schema.org", "@type": "Article", headline: g.data.title, description: g.data.description, datePublished: g.data.date.toISOString(), publisher: { "@type": "Organization", name: "Fieldnote" } };
+---
+<Base title={g.data.title} description={g.data.description} jsonLd={jsonLd}>
+  <div id="progress" aria-hidden="true"></div>
+  <article class="article" style={`--c:${t.color}`}>
+    <header class="a-head">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <a href={`/topics/${g.data.topic}`}>{t.name}</a> / <span aria-current="page">Guide</span></nav>
+      <h1>{g.data.title}</h1>
+      <p class="lead">{g.data.description}</p>
+      <p class="a-meta"><span class="tag">{t.name}</span> {g.data.level} · {g.data.readMins} min read · Updated {fmt(g.data.date)}</p>
+    </header>
+    <div class="a-grid">
+      <aside class="toc" aria-label="On this page"><p>On this page</p><ol>{headings.filter((h) => h.depth === 2).map((h) => <li><a href={`#${h.slug}`} data-toc={h.slug}>{h.text}</a></li>)}</ol>
+        <button class="share" data-copy>Copy link</button></aside>
+      <div class="prose"><Content /></div>
+    </div>
+    <nav class="pn" aria-label="More guides">
+      {prev ? <a href={`/guides/${prev.slug}`}><small>← Previous</small>{prev.data.title}</a> : <span />}
+      {next && <a href={`/guides/${next.slug}`} class="right"><small>Next →</small>{next.data.title}</a>}
+    </nav>
+  </article>
+  <section class="sec"><div class="sec-head"><h2>Related guides</h2></div><div class="grid">{related.map((r) => <GuideCard g={r} />)}</div></section>
+  <script>
+    document.addEventListener("astro:page-load", () => {
+      const bar = document.getElementById("progress"); const prose = document.querySelector<HTMLElement>(".prose");
+      if (!bar || !prose) return;
+      const onScroll = () => { const r = prose.getBoundingClientRect(); const p = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight * 0.6))); bar.style.transform = `scaleX(${p})`; };
+      addEventListener("scroll", onScroll, { passive: true }); onScroll();
+      // Scroll-spy: highlight the section currently in view
+      const links = [...document.querySelectorAll<HTMLAnchorElement>("[data-toc]")];
+      const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) links.forEach((l) => l.classList.toggle("on", l.dataset.toc === e.target.id)); }), { rootMargin: "-20% 0px -70% 0px" });
+      prose.querySelectorAll("h2[id]").forEach((h) => io.observe(h));
+      document.querySelector("[data-copy]")?.addEventListener("click", async (e) => { const b = e.currentTarget as HTMLButtonElement; try { await navigator.clipboard.writeText(location.href); b.textContent = "Link copied ✓"; } catch { b.textContent = location.href; } });
+    });
+  </script>
+</Base>

@@ -1,0 +1,16 @@
+{
+  "name": "fieldnote-knowledge-hub",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Fieldnote — information website (sustainable-living knowledge hub). Astro + Markdown content collections + Fuse.js search.",
+  "scripts": { "dev": "astro dev", "build": "astro build", "preview": "astro preview" },
+  "dependencies": {
+    "@astrojs/sitemap": "3.2.1",
+    "@fontsource/inter": "^5.0.0",
+    "@fontsource/newsreader": "^5.0.0",
+    "astro": "^4.16.7",
+    "fuse.js": "^7.0.0",
+    "gsap": "^3.12.5"
+  }
+}

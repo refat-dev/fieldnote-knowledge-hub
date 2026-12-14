@@ -1,0 +1,109 @@
+---
+/**
+ * Base layout: SEO meta, header with ⌘K search palette, footer,
+ * View Transitions and small motion runtime (reveal on scroll).
+ */
+import { ViewTransitions } from "astro:transitions";
+import "@fontsource/newsreader/500.css";
+import "@fontsource/newsreader/600.css";
+import "@fontsource/newsreader/400-italic.css";
+import "@fontsource/inter/400.css";
+import "@fontsource/inter/500.css";
+import "@fontsource/inter/600.css";
+import "../styles/global.css";
+import { topics } from "../lib/topics";
+const { title, description = "Fieldnote is a free, independent knowledge hub of practical guides to sustainable living: energy, food, home, travel and money.", jsonLd } = Astro.props;
+const path = Astro.url.pathname;
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title ? `${title} — Fieldnote` : "Fieldnote — Practical Guides to Sustainable Living"}</title>
+  <meta name="description" content={description} /><link rel="canonical" href={new URL(path, Astro.site)} />
+  <meta property="og:title" content={title ?? "Fieldnote"} /><meta property="og:description" content={description} /><meta property="og:type" content={jsonLd ? "article" : "website"} />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" /><meta name="theme-color" content="#1F4D3A" />
+  {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+  <ViewTransitions />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="hdr" transition:persist>
+    <a href="/" class="logo" aria-label="Fieldnote home"><span class="logo-mark">F</span>Fieldnote</a>
+    <nav class="nav" aria-label="Main">
+      <a href="/guides" aria-current={path.startsWith("/guides") ? "page" : undefined}>All guides</a>
+      <a href="/topics" aria-current={path.startsWith("/topics") ? "page" : undefined}>Topics</a>
+      <a href="/about" aria-current={path === "/about" ? "page" : undefined}>About</a>
+    </nav>
+    <button class="search-btn" id="open-search" aria-label="Search guides (Ctrl+K)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span><kbd>⌘K</kbd></button>
+  </header>
+
+  <!-- ⌘K search palette -->
+  <dialog id="palette" class="palette" aria-label="Search" transition:persist>
+    <form method="dialog" class="pal-in" role="search" onsubmit="return false">
+      <input id="pal-q" type="search" placeholder="Search guides, e.g. “insulation”…" autocomplete="off" aria-label="Search guides" aria-controls="pal-res" />
+      <kbd>Esc</kbd>
+    </form>
+    <ul id="pal-res" class="pal-res" role="listbox"></ul>
+    <p class="pal-foot">↑↓ to navigate · Enter to open · <a href="/search">Advanced search</a></p>
+  </dialog>
+
+  <main id="main" transition:animate="fade"><slot /></main>
+
+  <footer class="ftr">
+    <div class="ftr-grid">
+      <div><a href="/" class="logo"><span class="logo-mark">F</span>Fieldnote</a><p>Independent, ad-free guides to living lighter. Reviewed by subject experts and updated every quarter.</p></div>
+      <div><h2>Topics</h2>{Object.entries(topics).map(([k, t]) => <a href={`/topics/${k}`}>{t.name}</a>)}</div>
+      <div><h2>Explore</h2><a href="/guides">All guides</a><a href="/search">Search</a><a href="/about">About & methodology</a><a href="/sitemap-index.xml">Sitemap</a></div>
+    </div>
+    <p class="copy">© {new Date().getFullYear()} Fieldnote. Content licensed CC BY-NC 4.0.</p>
+  </footer>
+
+  <script>
+    /** Search palette (Fuse.js) + scroll reveals. Re-bound after each View Transition. */
+    import Fuse from "fuse.js";
+    import gsap from "gsap";
+    import { ScrollTrigger } from "gsap/ScrollTrigger";
+    gsap.registerPlugin(ScrollTrigger);
+    type Item = { slug: string; title: string; description: string; topic: string; level: string; body: string };
+    let fuse: Fuse<Item> | null = null;
+    const load = async () => fuse ??= new Fuse(await (await fetch("/search-index.json")).json(), { keys: [{ name: "title", weight: 3 }, { name: "description", weight: 2 }, "topic", "body"], threshold: 0.35, ignoreLocation: true });
+    const dlg = () => document.getElementById("palette") as HTMLDialogElement;
+    let sel = 0;
+    const render = async (q: string) => {
+      const ul = document.getElementById("pal-res")!;
+      const res = q.trim() ? (await load()).search(q).slice(0, 7).map((r) => r.item) : [];
+      sel = 0;
+      ul.innerHTML = q.trim() && !res.length ? `<li class="empty">No guides match “${q.replace(/</g, "&lt;")}”.</li>` :
+        res.map((r, i) => `<li role="option" aria-selected="${i === 0}"><a href="/guides/${r.slug}"><b>${r.title}</b><span>${r.topic} · ${r.level}</span></a></li>`).join("");
+    };
+    const open = () => { dlg().showModal(); const i = document.getElementById("pal-q") as HTMLInputElement; i.value = ""; render(""); i.focus(); load(); };
+    document.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); open(); }
+      if (e.key === "/" && !(e.target as HTMLElement).matches("input, textarea")) { e.preventDefault(); open(); }
+      if (!dlg().open) return;
+      const items = [...document.querySelectorAll<HTMLLIElement>("#pal-res li[role=option]")];
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); sel = (sel + (e.key === "ArrowDown" ? 1 : -1) + items.length) % Math.max(items.length, 1); items.forEach((li, i) => li.setAttribute("aria-selected", String(i === sel))); items[sel]?.scrollIntoView({ block: "nearest" }); }
+      if (e.key === "Enter" && items[sel]) { e.preventDefault(); items[sel].querySelector("a")!.click(); dlg().close(); }
+    });
+    document.addEventListener("input", (e) => { if ((e.target as HTMLElement).id === "pal-q") render((e.target as HTMLInputElement).value); });
+    document.addEventListener("click", (e) => {
+      const t = e.target as HTMLElement;
+      if (t.closest("#open-search, [data-open-search]")) open();
+      if (t === dlg()) dlg().close();            // click on backdrop
+      if (t.closest("#pal-res a")) dlg().close();
+    });
+    let ctx: gsap.Context | null = null;
+    document.addEventListener("astro:page-load", () => {
+      ctx?.revert();
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      ctx = gsap.context(() => {
+        document.querySelectorAll<HTMLElement>("[data-reveal]").forEach((el) => {
+          const t = el.dataset.reveal === "stagger" ? Array.from(el.children) : el;
+          gsap.fromTo(t, { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.8, ease: "power3.out", stagger: 0.07, clearProps: "transform,opacity", scrollTrigger: { trigger: el, start: "top 90%", once: true } });
+        });
+      });
+    });
+  </script>
+</body>
+</html>

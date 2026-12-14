@@ -1,0 +1,14 @@
+---
+import { topics, fmt } from "../lib/topics";
+const { g, big = false } = Astro.props;
+const t = topics[g.data.topic as keyof typeof topics];
+---
+<a href={`/guides/${g.slug}`} class:list={["card", big && "card-big"]} style={`--c:${t.color}`}>
+  <div class="card-art" aria-hidden="true"><span></span><span></span></div>
+  <div class="card-body">
+    <p class="meta"><span class="tag">{t.name}</span> {g.data.level} · {g.data.readMins} min</p>
+    <h3>{g.data.title}</h3>
+    <p class="desc">{g.data.description}</p>
+    <p class="date">{fmt(g.data.date)}</p>
+  </div>
+</a>
